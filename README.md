@@ -13,9 +13,9 @@ Note to self: To export media from Apple Photos (rehearsal videos, etc.), run th
 ```sh
 uvx --from git+https://github.com/RhetTbull/osxphotos osxphotos export \
    --album "Pre-Existing Condition" \
-   --skip-live --skip-original-if-edited --skip-raw \
+   --download-missing --skip-live --skip-original-if-edited --skip-raw \
    --edited-suffix "" \
    --filename "{created.date}_{original_name}" \
-   --verbose --update \
+   --verbose --update --only-new \
    '/Users/afeld/Library/CloudStorage/GoogleDrive-aidan.feldman@gmail.com/My Drive/work/Aidan dance/Pre-Existing Condition/Pre-Existing Condition shared/rehearsals'
 ```
