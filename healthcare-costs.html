@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>US Health Care Spending Per Person</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <h1>US Health Care Spending Per Person</h1>
+        <p id="summary">
+          National health expenditure per person, adjusted for inflation.
+        </p>
+      </header>
+      <section class="chart-panel">
+        <div id="chart" class="interactive-chart"></div>
+        <p class="source-note">
+          Includes all public and private spending, not just what people pay out
+          of pocket. Data sources:
+          <a
+            href="https://www.cms.gov/data-research/statistics-trends-and-reports/national-health-expenditure-data/historical"
+            >CMS National Health Expenditure Accounts</a
+          >
+          and
+          <a href="https://fred.stlouisfed.org/series/CPIAUCNS"
+            >CPI-U via FRED</a
+          >.
+        </p>
+        <details class="data-table">
+          <summary>Show the data as a table</summary>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Year</th>
+                <th scope="col">Inflation-adjusted</th>
+                <th scope="col">Dollars of the time</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </details>
+      </section>
+    </main>
+
+    <script type="module" src="src/health-costs/main.ts"></script>
+  </body>
+</html>

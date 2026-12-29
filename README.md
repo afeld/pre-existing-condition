@@ -4,7 +4,7 @@ Random code used in/around the production.
 
 ## Chart
 
-A D3 chart of health insurance coverage in NYC, written in TypeScript and built with [Vite](https://vite.dev/).
+D3 charts of health insurance coverage in NYC (`index.html`) and US health care spending per person (`healthcare-costs.html`), written in TypeScript and built with [Vite](https://vite.dev/).
 
 1. Install dependencies.
 

@@ -96,3 +96,72 @@ svg {
   transform: translate(-50%, -130%);
   transition: opacity 140ms ease;
 }
+
+/* Health care costs page */
+
+.interactive-chart {
+  position: relative;
+  min-height: 300px;
+}
+
+/* Vertical swipes still scroll the page on touch screens. */
+.interactive-chart svg {
+  touch-action: pan-y;
+  font-size: 13px;
+}
+
+/* D3 sets a smaller font on the axis groups. */
+.interactive-chart .tick text {
+  font-family: "IBM Plex Sans", sans-serif;
+  font-size: 13px;
+}
+
+.series-line {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 2;
+}
+
+.series-point {
+  fill: var(--point);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.end-label {
+  fill: var(--ink);
+  font-weight: 500;
+}
+
+.unit-label {
+  fill: var(--muted);
+}
+
+.crosshair {
+  stroke: #8fa0b6;
+}
+
+.interactive-chart .tooltip {
+  white-space: nowrap;
+}
+
+.data-table {
+  margin: 0.8rem 0.5rem 0.2rem;
+}
+
+.data-table summary {
+  cursor: pointer;
+  padding: 0.6rem 0;
+}
+
+.data-table table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.25rem 0.6rem;
+  border-bottom: 1px solid var(--grid);
+  text-align: right;
+}
