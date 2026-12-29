@@ -15,7 +15,7 @@
     "node": ">=22.12"
   },
   "dependencies": {
-    "d3-fetch": "^3.0.2",
-    "echarts": "^6.1.0"
+    "@observablehq/plot": "^0.6.19",
+    "d3-fetch": "^3.0.2"
   }
 }

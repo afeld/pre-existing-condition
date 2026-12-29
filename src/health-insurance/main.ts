@@ -1,8 +1,9 @@
 /** The line chart of NYC adults with health insurance, which slowly zooms in on the latest years. */
 
+import * as Plot from "@observablehq/plot";
 import { loadSurveyData, type Datum } from "./data";
-import { colors, createChart } from "../shared/echarts";
 import { play } from "../shared/player";
+import { axes, chartStyle, tooltip, type Size } from "../shared/plot";
 
 // Change these to adjust the chart. Times are in milliseconds, and sizes are in pixels.
 const zoomDuration = 12000;
@@ -23,11 +24,8 @@ const viewAt = (data: Datum[], progress: number) => {
   const between = (start: number, end: number) =>
     start + (end - start) * progress;
   return {
-    xAxis: { min: between(firstYear, lastYear - yearsZoomedInOn) },
-    yAxis: {
-      min: between(0, zoomedInMin),
-      max: between(fullMax, zoomedInMax),
-    },
+    years: [between(firstYear, lastYear - yearsZoomedInOn), lastYear],
+    percentages: [between(0, zoomedInMin), between(fullMax, zoomedInMax)],
   };
 };
 
@@ -35,48 +33,61 @@ const viewAt = (data: Datum[], progress: number) => {
 const easeInOut = (t: number) =>
   t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
 
-// The edges of the view get labels too, but they're between round numbers while zooming.
-const labelWholeNumbers = (suffix: string) => (value: number) =>
-  Number.isInteger(value) ? `${value}${suffix}` : "";
+const drawChart = (
+  data: Datum[],
+  progress: number,
+  size: Size,
+  finished: boolean,
+) => {
+  const { years, percentages } = viewAt(data, progress);
+  const visible = data.filter((d) => d.year >= years[0]);
+  const position = { x: "year", y: "insuredPct" };
 
-const drawChart = (data: Datum[]) => {
-  const chart = createChart({
-    description:
-      "Line chart of percent of NYC adults with health insurance by year.",
-    tooltip: (index) => {
-      const { year, insuredPct } = data[index];
-      return `<strong>${year}</strong><br>${insuredPct.toFixed(1)}% insured`;
-    },
+  return Plot.plot({
+    ...size,
+    style: chartStyle,
+    marginTop: 24,
+    marginRight: 28,
+    marginBottom: 56,
+    marginLeft: 66,
+    x: { domain: years },
+    y: { domain: percentages },
+    marks: [
+      axes(
+        size,
+        1,
+        { label: "Year", labelAnchor: "center", labelOffset: 38 },
+        {
+          label: "Adults with health insurance (%)",
+          labelAnchor: "center",
+          tickFormat: (percentage: number) => `${percentage}%`,
+        },
+      ),
+      Plot.line(data, {
+        ...position,
+        stroke: "var(--line)",
+        strokeWidth: lineWidth,
+        clip: true,
+      }),
+      Plot.dot(visible, {
+        ...position,
+        r: pointSize / 2,
+        fill: "var(--point)",
+      }),
+      // Not while playing, so that the mouse doesn't affect recordings.
+      finished
+        ? tooltip(
+            visible,
+            (d) => d.insuredPct,
+            (d) => `${d.year}\n${d.insuredPct.toFixed(1)}% insured`,
+          )
+        : null,
+    ],
   });
-
-  // What stays the same throughout.
-  chart.setOption({
-    grid: { top: 24, right: 28, bottom: 56, left: 66 },
-    xAxis: {
-      name: "Year",
-      nameLocation: "middle",
-      max: data[data.length - 1].year,
-      axisLabel: { formatter: labelWholeNumbers("") },
-    },
-    yAxis: {
-      name: "Adults with health insurance (%)",
-      nameLocation: "middle",
-      minInterval: 1,
-      axisLabel: { formatter: labelWholeNumbers("%"), showMaxLabel: false },
-    },
-    series: {
-      type: "line",
-      data: data.map((d) => [d.year, d.insuredPct]),
-      symbol: "circle",
-      symbolSize: pointSize,
-      itemStyle: { color: colors.point },
-      lineStyle: { color: colors.line, width: lineWidth },
-    },
-  });
-
-  play(chart, zoomDuration, (time) =>
-    viewAt(data, easeInOut(time / zoomDuration)),
-  );
 };
 
-loadSurveyData().then(drawChart);
+loadSurveyData().then((data) =>
+  play(zoomDuration, (time, size, finished) =>
+    drawChart(data, easeInOut(time / zoomDuration), size, finished),
+  ),
+);

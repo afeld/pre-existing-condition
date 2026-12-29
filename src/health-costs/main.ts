@@ -1,5 +1,7 @@
 import { drawChart } from "./chart";
 import { formatDollars, loadCosts, type YearCost } from "./data";
+import { createTimeline, createView } from "./timeline";
+import { play } from "../shared/player";
 
 const writeSummary = (data: YearCost[]) => {
   const first = data[0];
@@ -25,5 +27,9 @@ const fillTable = (data: YearCost[]) => {
 loadCosts().then((data) => {
   writeSummary(data);
   fillTable(data);
-  drawChart(data);
+
+  const { duration, yearsShownAt } = createTimeline(data);
+  play(duration, (time, size, finished) =>
+    drawChart(data, createView(data, yearsShownAt(time)), size, finished),
+  );
 });

@@ -1,35 +1,34 @@
 /** Plays the charts' animations, and lets people control them. */
 
-import type { EChartsType } from "echarts/core";
 import { createControls } from "./controls";
+import type { Size } from "./plot";
 
-/** Plays an animation by drawing the chart as it should look at each moment. The duration and time are in milliseconds, at normal speed. Shows the end for people who prefer reduced motion, until they play it. */
+/** Plays an animation in the page's #chart element, by drawing the chart as it should look at each moment. The duration and time are in milliseconds, at normal speed. Shows the end for people who prefer reduced motion, until they play it. */
 export const play = (
-  chart: EChartsType,
   duration: number,
-  optionsAt: (time: number, finished: boolean) => object,
+  draw: (time: number, size: Size, finished: boolean) => Element,
 ) => {
+  const container = document.querySelector("#chart")!;
   const { playButton, restartButton, timeline, speed } =
     createControls(duration);
   // This doesn't animate anything itself. It's a clock that can be paused, moved, and sped up.
   const clock = new Animation(new KeyframeEffect(null, null, duration));
-  let drawnTime: number | undefined;
+  let drawn = "";
 
   const update = () => {
     const time = Number(clock.currentTime);
-    if (time !== drawnTime) {
-      const finished = time === duration;
-      chart.setOption({
-        // Not while playing, so that the mouse doesn't affect recordings.
-        tooltip: { show: finished },
-        ...optionsAt(time, finished),
-      });
+    const { clientWidth: width, clientHeight: height } = container;
+    const current = [time, width, height].join();
+    if (current !== drawn) {
+      container.replaceChildren(
+        draw(time, { width, height }, time === duration),
+      );
+      drawn = current;
       timeline.valueAsNumber = time;
       timeline.setAttribute(
         "aria-valuetext",
         `${Math.round(time / 1000)} of ${Math.round(duration / 1000)} seconds`,
       );
-      drawnTime = time;
     }
     playButton.textContent = clock.playState === "running" ? "Pause" : "Play";
     requestAnimationFrame(update);

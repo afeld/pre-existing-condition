@@ -4,7 +4,7 @@ Random code used in/around the production.
 
 ## Chart
 
-[ECharts](https://echarts.apache.org/) charts of health insurance coverage among NYC adults (`health-insurance.html`) and US health care spending per person (`healthcare-costs.html`), linked from `index.html`. They're written in TypeScript and built with [Vite](https://vite.dev/).
+[Observable Plot](https://observablehq.com/plot/) charts of health insurance coverage among NYC adults (`health-insurance.html`) and US health care spending per person (`healthcare-costs.html`), linked from `index.html`. They're written in TypeScript and built with [Vite](https://vite.dev/).
 
 Each page's code is in its own folder: `src/health-insurance/` and `src/health-costs/`. What they have in common is in `src/shared/`.
 
