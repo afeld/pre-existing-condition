@@ -1,17 +1,19 @@
-/** The animation that plays when the page loads: the first point in the middle, then the line growing to the right edge as the axes fade in, then everything expanding to fill the canvas. */
+/** The animation that plays when the page loads: the first point in the middle, then the line growing to the right edge, then the line expanding to fill the canvas, then the axes fading in. */
 
 import * as d3 from "d3";
 import type { YearCost } from "./data";
 
-// Milliseconds since the start of the animation. It ends within five seconds, since longer ones need a pause button: https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html
+// Milliseconds since the start of the animation.
 const lineStart = 500;
 const lineEnd = 3300;
-const expansionEnd = 4800;
-const axesStart = 1000;
-const axesEnd = 1600;
+const expansionEnd = 6300;
+const axesEnd = 6900;
 
 const lineProgress = d3.scaleLinear().domain([lineStart, lineEnd]).clamp(true);
-const axesOpacity = d3.scaleLinear().domain([axesStart, axesEnd]).clamp(true);
+const axesOpacity = d3
+  .scaleLinear()
+  .domain([expansionEnd, axesEnd])
+  .clamp(true);
 // Starts when the line reaches the right edge.
 const expansionProgress = d3
   .scaleLinear()
@@ -22,7 +24,7 @@ export interface IntroFrame {
   /** How much of the time span the line covers, from 0 to 1. */
   lineProgress: number;
   axesOpacity: number;
-  /** How far the chart has expanded to fill the canvas, from 0 to 1. */
+  /** How far the line has expanded to fill the canvas, from 0 to 1. */
   expansion: number;
 }
 
@@ -48,15 +50,13 @@ export const playIntro = (
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const update = () => {
-    const elapsed = reducedMotion
-      ? expansionEnd
-      : performance.now() - startTime;
+    const elapsed = reducedMotion ? axesEnd : performance.now() - startTime;
     drawFrame({
       lineProgress: lineProgress(elapsed),
       axesOpacity: axesOpacity(elapsed),
       expansion: d3.easeCubicInOut(expansionProgress(elapsed)),
     });
-    if (elapsed < expansionEnd) return;
+    if (elapsed < axesEnd) return;
     timer.stop();
     onEnd();
   };

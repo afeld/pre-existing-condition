@@ -41,47 +41,48 @@ const createScales = (
 export type Scales = ReturnType<typeof createScales>;
 export type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
 
-/** Few enough years that their labels don't overlap. */
-const yearTickCount = (plotWidth: number) => {
-  if (plotWidth < 110) return 2;
-  if (plotWidth < 330) return 4;
-  return 8;
-};
-
-const drawAxes = (svg: Svg, data: YearCost[]) => {
+const drawAxes = (
+  svg: Svg,
+  data: YearCost[],
+  { x, y }: Scales,
+  width: number,
+) => {
+  const [left, right] = x.range();
+  const [bottom] = y.range();
   const axes = svg.append("g");
-  const unitLabel = axes
+
+  axes
     .append("text")
     .attr("class", "unit-label")
+    .attr("x", 4)
     .attr("y", 14)
     .text(`${data[0].dollarYear} dollars per person`);
-  const yAxis = axes.append("g").attr("class", "grid");
-  const xAxis = axes.append("g").attr("class", "axis");
 
-  // Called on each frame of the intro, as the scales change.
-  return ({ x, y }: Scales, opacity: number) => {
-    const [left, right] = x.range();
-    const [bottom] = y.range();
+  axes
+    .append("g")
+    .attr("class", "grid")
+    .attr("transform", `translate(${left},0)`)
+    .call(
+      d3
+        .axisLeft(y)
+        .ticks(5)
+        .tickSize(left - right)
+        .tickFormat(d3.format("$~s")),
+    )
+    .call((axis) => axis.select(".domain").remove());
 
-    axes.style("opacity", opacity);
-    unitLabel.attr("x", left - margin.left + 4);
-    yAxis
-      .attr("transform", `translate(${left},0)`)
-      .call(
-        d3
-          .axisLeft(y)
-          .ticks(5)
-          .tickSize(left - right)
-          .tickFormat(d3.format("$~s")),
-      )
-      .call((axis) => axis.select(".domain").remove());
-    xAxis.attr("transform", `translate(0,${bottom})`).call(
+  axes
+    .append("g")
+    .attr("class", "axis")
+    .attr("transform", `translate(0,${bottom})`)
+    .call(
       d3
         .axisBottom(x)
-        .ticks(yearTickCount(right - left))
+        .ticks(width < 500 ? 4 : 8)
         .tickFormat(d3.format("d")),
     );
-  };
+
+  return axes;
 };
 
 const drawLine = (svg: Svg, data: YearCost[]) => {
@@ -134,18 +135,17 @@ export const drawChart = (
       "Line chart of inflation-adjusted US health spending per person by year. Use the left and right arrow keys to read each year.",
     );
 
-  const updateAxes = drawAxes(svg, data);
+  const finalScales = createScales(data, width, height, 1);
+  const axes = drawAxes(svg, data, finalScales, width);
   const updateLine = drawLine(svg, data);
 
   return playIntro(
     startTime,
     ({ lineProgress, axesOpacity, expansion }) => {
-      const scales = createScales(data, width, height, expansion);
-      updateAxes(scales, axesOpacity);
-      updateLine(scales, lineProgress);
+      updateLine(createScales(data, width, height, expansion), lineProgress);
+      axes.style("opacity", axesOpacity);
     },
     // Added last, so that hovering doesn't give away the rest of the line.
-    () =>
-      addHoverLayer(container, svg, data, createScales(data, width, height, 1)),
+    () => addHoverLayer(container, svg, data, finalScales),
   );
 };
