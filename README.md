@@ -2,6 +2,24 @@
 
 Random code used in/around the production.
 
+## Chart
+
+A D3 chart of health insurance coverage in NYC, written in TypeScript and built with [Vite](https://vite.dev/).
+
+1. Install dependencies.
+
+   ```sh
+   npm install
+   ```
+
+1. Start the development server.
+
+   ```sh
+   npm run dev
+   ```
+
+To type-check and build into `dist/`, run `npm run build`, then `npm run preview` to serve the result.
+
 ## Analysis
 
 Create a `.env` file with an [X bearer token](https://docs.x.com/make-your-first-request).

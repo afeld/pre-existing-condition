@@ -2,3 +2,7 @@
 
 # osxphotos
 *.log
+
+# Node / Vite
+node_modules/
+dist/

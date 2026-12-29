@@ -1,3 +1,19 @@
+import * as d3 from "d3";
+// Adds selection.transition() as a side effect, which the build otherwise drops because the d3 package declares "sideEffects": false.
+import "d3-transition";
+// Importing the URL makes Vite include the CSV in the build.
+import surveyUrl from "./New_York_City_Community_Health_Survey_20260325.csv?url";
+
+interface Datum {
+  year: number;
+  date: Date;
+  insuredPct: number;
+}
+
+type LinearScale = d3.ScaleLinear<number, number>;
+type TimeScale = d3.ScaleTime<number, number>;
+type GroupSelection = d3.Selection<SVGGElement, unknown, HTMLElement, unknown>;
+
 // Define chart margins and drawing area dimensions.
 const margin = { top: 24, right: 28, bottom: 56, left: 66 };
 const width = 980;
@@ -24,8 +40,8 @@ const g = svg
 
 // Reuse an existing tooltip if present, otherwise create one.
 const tooltip =
-  d3.select("body").select(".tooltip").node() ||
-  d3.select("body").append("div").attr("class", "tooltip").node();
+  d3.select("body").select<HTMLDivElement>(".tooltip").node() ||
+  d3.select("body").append("div").attr("class", "tooltip").node()!;
 
 const tip = d3.select(tooltip);
 
@@ -33,13 +49,13 @@ const tip = d3.select(tooltip);
 const parseYear = d3.timeParse("%Y");
 const formatYear = d3.timeFormat("%Y");
 
-const createScales = (data) => {
+const createScales = (data: Datum[]) => {
   const xBase = d3
     .scaleTime()
-    .domain(d3.extent(data, (d) => d.date))
+    .domain(d3.extent(data, (d) => d.date) as [Date, Date])
     .range([0, plotWidth]);
 
-  const yMax = d3.max(data, (d) => d.insuredPct);
+  const yMax = d3.max(data, (d) => d.insuredPct)!;
   const yBase = d3
     .scaleLinear()
     .domain([0, Math.ceil(yMax + 1)])
@@ -49,17 +65,23 @@ const createScales = (data) => {
   return { x: xBase.copy(), y: yBase.copy() };
 };
 
-const drawAxesAndGrid = (x, y) => {
+const drawAxesAndGrid = (x: TimeScale, y: LinearScale) => {
   const grid = g
     .append("g")
     .attr("class", "grid")
-    .call(d3.axisLeft(y).ticks(6).tickSize(-plotWidth).tickFormat(""));
+    .call(
+      d3
+        .axisLeft(y)
+        .ticks(6)
+        .tickSize(-plotWidth)
+        .tickFormat(() => ""),
+    );
 
   const xAxisG = g
     .append("g")
     .attr("class", "axis")
     .attr("transform", `translate(0,${plotHeight})`)
-    .call(d3.axisBottom(x).ticks(6).tickFormat(d3.timeFormat("%Y")));
+    .call(d3.axisBottom<Date>(x).ticks(6).tickFormat(formatYear));
 
   const yAxis = g
     .append("g")
@@ -74,7 +96,7 @@ const drawAxesAndGrid = (x, y) => {
   return { grid, xAxisG, yAxis };
 };
 
-const styleXAxisTickLabels = (xAxisG) => {
+const styleXAxisTickLabels = (xAxisG: GroupSelection) => {
   xAxisG
     .selectAll("text")
     .attr("transform", "rotate(-35)")
@@ -100,14 +122,14 @@ const drawAxisTitles = () => {
     .text("Residents with health insurance (%)");
 };
 
-const createLineGenerator = (x, y) => {
+const createLineGenerator = (x: TimeScale, y: LinearScale) => {
   return d3
-    .line()
+    .line<Datum>()
     .x((d) => x(d.date))
     .y((d) => y(d.insuredPct));
 };
 
-const drawLine = (data, line) => {
+const drawLine = (data: Datum[], line: d3.Line<Datum>) => {
   return g
     .append("path")
     .datum(data)
@@ -117,7 +139,7 @@ const drawLine = (data, line) => {
     .attr("d", line);
 };
 
-const drawPoints = (data, x, y) => {
+const drawPoints = (data: Datum[], x: TimeScale, y: LinearScale) => {
   return g
     .selectAll("circle")
     .data(data)
@@ -138,15 +160,18 @@ const drawPoints = (data, x, y) => {
     .on("mouseleave", () => tip.style("opacity", 0));
 };
 
-const computeAnimationConfig = (data) => {
+const computeAnimationConfig = (data: Datum[]) => {
   const msPerYear = 365 * 24 * 60 * 60 * 1000;
   const xWindowMs = 2 * msPerYear;
   const firstDate = data[0].date;
   const lastDate = data[data.length - 1].date;
-  const xTravelMs = Math.max(0, lastDate - firstDate - xWindowMs);
+  const xTravelMs = Math.max(
+    0,
+    lastDate.getTime() - firstDate.getTime() - xWindowMs,
+  );
 
-  const yDataMin = d3.min(data, (d) => d.insuredPct);
-  const yDataMax = d3.max(data, (d) => d.insuredPct);
+  const yDataMin = d3.min(data, (d) => d.insuredPct)!;
+  const yDataMax = d3.max(data, (d) => d.insuredPct)!;
   const yFullMin = 0;
   const yFullMax = Math.ceil(yDataMax + 1);
   const yWindowMin = Math.floor(yDataMin);
@@ -167,9 +192,32 @@ const computeAnimationConfig = (data) => {
   };
 };
 
-const redrawChart = ({ grid, xAxisG, yAxis, x, y, linePath, line, points }) => {
-  grid.call(d3.axisLeft(y).ticks(6).tickSize(-plotWidth).tickFormat(""));
-  xAxisG.call(d3.axisBottom(x).ticks(6).tickFormat(d3.timeFormat("%Y")));
+type ChartParts = ReturnType<typeof drawAxesAndGrid> & {
+  x: TimeScale;
+  y: LinearScale;
+  linePath: ReturnType<typeof drawLine>;
+  line: d3.Line<Datum>;
+  points: ReturnType<typeof drawPoints>;
+};
+
+const redrawChart = ({
+  grid,
+  xAxisG,
+  yAxis,
+  x,
+  y,
+  linePath,
+  line,
+  points,
+}: ChartParts) => {
+  grid.call(
+    d3
+      .axisLeft(y)
+      .ticks(6)
+      .tickSize(-plotWidth)
+      .tickFormat(() => ""),
+  );
+  xAxisG.call(d3.axisBottom<Date>(x).ticks(6).tickFormat(formatYear));
   styleXAxisTickLabels(xAxisG);
 
   yAxis.call(
@@ -183,7 +231,17 @@ const redrawChart = ({ grid, xAxisG, yAxis, x, y, linePath, line, points }) => {
   points.attr("cx", (d) => x(d.date)).attr("cy", (d) => y(d.insuredPct));
 };
 
-const animateViewport = ({ x, y, redraw, config }) => {
+const animateViewport = ({
+  x,
+  y,
+  redraw,
+  config,
+}: {
+  x: TimeScale;
+  y: LinearScale;
+  redraw: () => void;
+  config: ReturnType<typeof computeAnimationConfig>;
+}) => {
   const {
     firstDate,
     lastDate,
@@ -223,7 +281,7 @@ const animateViewport = ({ x, y, redraw, config }) => {
     });
 };
 
-const makeChart = (data) => {
+const makeChart = (data: Datum[]) => {
   const { x, y } = createScales(data);
   const { grid, xAxisG, yAxis } = drawAxesAndGrid(x, y);
   styleXAxisTickLabels(xAxisG);
@@ -243,28 +301,30 @@ const makeChart = (data) => {
   });
 };
 
-const transformRowToDatum = (row) => {
+const transformRowToDatum = (row: d3.DSVRowString) => {
   const uninsuredPct = Number(row["No Health Insurance"]);
   return {
     year: Number(row.Year),
-    date: parseYear(row.Year),
+    date: parseYear(row.Year!),
     insuredPct: 100 - uninsuredPct,
   };
 };
 
-const isValidDatum = (datum) => {
+const isValidDatum = (
+  datum: ReturnType<typeof transformRowToDatum>,
+): datum is Datum => {
   return (
     Number.isFinite(datum.year) &&
-    datum.date &&
+    datum.date !== null &&
     Number.isFinite(datum.insuredPct)
   );
 };
 
-const parseSurveyData = (rows) => {
+const parseSurveyData = (rows: d3.DSVRowString[]) => {
   return rows
     .filter(
       (row) =>
-        /^Prevalence/i.test(row.Prevelance) &&
+        /^Prevalence/i.test(row.Prevelance!) &&
         row["No Health Insurance"] !== "",
     )
     .map(transformRowToDatum)
@@ -273,7 +333,7 @@ const parseSurveyData = (rows) => {
 };
 
 // Load local CSV data and build the chart.
-d3.csv("New_York_City_Community_Health_Survey_20260325.csv").then((rows) => {
+d3.csv(surveyUrl).then((rows) => {
   const data = parseSurveyData(rows);
 
   makeChart(data);

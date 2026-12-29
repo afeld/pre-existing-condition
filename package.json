@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "d3": "^7.9.2",
+    "d3-transition": "^3.0.2"
+  },
+  "devDependencies": {
+    "@types/d3": "^7.4.3",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
