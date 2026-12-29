@@ -3,6 +3,7 @@
 import * as d3 from "d3";
 import { formatDollars, type YearCost } from "./data";
 import { addHoverLayer } from "./hover";
+import { playIntro, revealData } from "./intro";
 
 const margin = { top: 28, right: 72, bottom: 32, left: 48 };
 
@@ -21,10 +22,23 @@ const createScales = (data: YearCost[], width: number, height: number) => ({
 export type Scales = ReturnType<typeof createScales>;
 export type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
 
-const drawAxes = (svg: Svg, { x, y }: Scales, width: number) => {
+const drawAxes = (
+  svg: Svg,
+  data: YearCost[],
+  { x, y }: Scales,
+  width: number,
+) => {
   const [bottom] = y.range();
+  const axes = svg.append("g");
 
-  svg
+  axes
+    .append("text")
+    .attr("class", "unit-label")
+    .attr("x", 4)
+    .attr("y", 14)
+    .text(`${data[0].dollarYear} dollars per person`);
+
+  axes
     .append("g")
     .attr("class", "grid")
     .attr("transform", `translate(${margin.left},0)`)
@@ -37,7 +51,7 @@ const drawAxes = (svg: Svg, { x, y }: Scales, width: number) => {
     )
     .call((axis) => axis.select(".domain").remove());
 
-  svg
+  axes
     .append("g")
     .attr("class", "axis")
     .attr("transform", `translate(0,${bottom})`)
@@ -47,6 +61,8 @@ const drawAxes = (svg: Svg, { x, y }: Scales, width: number) => {
         .ticks(width < 500 ? 4 : 8)
         .tickFormat(d3.format("d")),
     );
+
+  return axes;
 };
 
 const drawLine = (svg: Svg, data: YearCost[], { x, y }: Scales) => {
@@ -55,15 +71,23 @@ const drawLine = (svg: Svg, data: YearCost[], { x, y }: Scales) => {
     .x((d) => x(d.year))
     .y((d) => y(d.real));
 
-  svg.append("path").attr("class", "series-line").attr("d", line(data));
-
-  const latest = data[data.length - 1];
-  svg
+  const path = svg.append("path").attr("class", "series-line");
+  const point = svg
     .append("circle")
     .attr("class", "series-point")
-    .attr("cx", x(latest.year))
-    .attr("cy", y(latest.real))
     .attr("r", 4.5);
+
+  // Called on each frame of the intro, with the point leading the line.
+  return (progress: number) => {
+    const revealed = revealData(data, progress);
+    const last = revealed[revealed.length - 1];
+    path.attr("d", line(revealed));
+    point.attr("cx", x(last.year)).attr("cy", y(last.real));
+  };
+};
+
+const drawEndLabel = (svg: Svg, data: YearCost[], { x, y }: Scales) => {
+  const latest = data[data.length - 1];
   svg
     .append("text")
     .attr("class", "end-label")
@@ -72,7 +96,12 @@ const drawLine = (svg: Svg, data: YearCost[], { x, y }: Scales) => {
     .text(formatDollars(latest.real));
 };
 
-export const drawChart = (container: HTMLElement, data: YearCost[]) => {
+/** Draws the chart, picking up the intro from startTime. Returns a function that stops the intro. */
+export const drawChart = (
+  container: HTMLElement,
+  data: YearCost[],
+  startTime: number,
+) => {
   const width = container.clientWidth;
   const height = Math.max(300, Math.min(480, width * 0.55));
   const scales = createScales(data, width, height);
@@ -89,14 +118,19 @@ export const drawChart = (container: HTMLElement, data: YearCost[]) => {
       "Line chart of inflation-adjusted US health spending per person by year. Use the left and right arrow keys to read each year.",
     );
 
-  svg
-    .append("text")
-    .attr("class", "unit-label")
-    .attr("x", 4)
-    .attr("y", 14)
-    .text(`${data[0].dollarYear} dollars per person`);
+  const axes = drawAxes(svg, data, scales, width);
+  const updateLine = drawLine(svg, data, scales);
 
-  drawAxes(svg, scales, width);
-  drawLine(svg, data, scales);
-  addHoverLayer(container, svg, data, scales);
+  return playIntro(
+    startTime,
+    ({ lineProgress, axesOpacity }) => {
+      updateLine(lineProgress);
+      axes.style("opacity", axesOpacity);
+    },
+    () => {
+      drawEndLabel(svg, data, scales);
+      // Added last, so that hovering doesn't give away the rest of the line.
+      addHoverLayer(container, svg, data, scales);
+    },
+  );
 };

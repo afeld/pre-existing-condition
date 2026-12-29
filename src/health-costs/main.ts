@@ -27,11 +27,14 @@ loadCosts().then((data) => {
   fillTable(data);
 
   const container = document.querySelector<HTMLElement>("#chart")!;
+  const startTime = performance.now();
   let drawnWidth = 0;
+  let stopIntro = () => {};
   // Also fires once on observe, which does the first draw. Drawing changes the container's height, so only a new width redraws.
   new ResizeObserver(() => {
     if (container.clientWidth === drawnWidth) return;
     drawnWidth = container.clientWidth;
-    drawChart(container, data);
+    stopIntro();
+    stopIntro = drawChart(container, data, startTime);
   }).observe(container);
 });
