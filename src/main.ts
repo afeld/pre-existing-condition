@@ -1,8 +1,8 @@
-import { animateViewport, computeAnimationConfig } from "./src/animation";
-import { drawAxesAndGrid, drawAxisTitles } from "./src/axes";
-import { loadSurveyData, type Datum } from "./src/data";
-import { drawMarks } from "./src/marks";
-import { createScales } from "./src/scales";
+import { animateViewport, computeAnimationConfig } from "./animation";
+import { drawAxesAndGrid, drawAxisTitles } from "./axes";
+import { loadSurveyData, type Datum } from "./data";
+import { drawMarks } from "./marks";
+import { createScales } from "./scales";
 
 const makeChart = (data: Datum[]) => {
   const { x, y } = createScales(data);
