@@ -63,6 +63,7 @@ export const drawChart = (data: YearCost[]) => {
     const tip = [step.xTip, step.yTip];
     const axis = axisColors(step.axesOpacity);
     return {
+      animationEasingUpdate: step.easing,
       title: {
         textStyle: {
           color: fade(colors.muted, step.axesOpacity),

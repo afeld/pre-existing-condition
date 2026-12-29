@@ -18,6 +18,9 @@ const growTimePerYear = 3700;
 const recenterYears = 10;
 const followTimePerYear = 270;
 const axesFadeYears = 9;
+// How much of the line it takes to get up to speed at the start, and to slow to a stop at the end.
+const easeInYears = 0.5;
+const easeOutYears = 5;
 // Sizes on the finished chart, in pixels. They start larger, since the view starts zoomed in.
 const lineWidth = 2;
 const pointSize = 9;
@@ -33,6 +36,8 @@ export interface Step {
   yTip: number;
   /** How long it takes to get here from the previous step. */
   duration: number;
+  /** How the speed changes on the way here, as an ECharts easing. */
+  easing: "quadraticIn" | "linear" | "quadraticOut";
   /** The years at the left and right edges. */
   xMin: number;
   xMax: number;
@@ -46,6 +51,12 @@ export interface Step {
 /** How far a value is from start to start + length, from 0 to 1. */
 const progressThrough = (value: number, start: number, length: number) =>
   Math.max(0, Math.min(1, (value - start) / length));
+
+/** The extra time that easing takes, in years at full speed, up to a distance from where the line is stopped. The speed changes at a constant rate. */
+const easingTime = (distance: number, easeYears: number) =>
+  distance < easeYears
+    ? 2 * Math.sqrt(easeYears * Math.max(0, distance)) - distance
+    : easeYears;
 
 const createStep = (
   data: YearCost[],
@@ -70,6 +81,13 @@ const createStep = (
   const timePerYear =
     growTimePerYear * (followTimePerYear / growTimePerYear) ** recentered;
 
+  const previous = yearsShown - yearsSincePrevious;
+  const easingIn =
+    easingTime(yearsShown, easeInYears) - easingTime(previous, easeInYears);
+  const easingOut =
+    easingTime(totalYears - previous, easeOutYears) -
+    easingTime(totalYears - yearsShown, easeOutYears);
+
   // How wide a year is compared with the finished chart.
   const zoom = totalYears / (xMax - xMin);
 
@@ -77,7 +95,14 @@ const createStep = (
     yearsShown,
     xTip: first.year + yearsShown,
     yTip,
-    duration: timePerYear * yearsSincePrevious,
+    duration: timePerYear * (yearsSincePrevious + easingIn + easingOut),
+    // The steps in between are short enough for their durations to do the easing.
+    easing:
+      previous === 0
+        ? "quadraticIn"
+        : yearsShown === totalYears
+          ? "quadraticOut"
+          : "linear",
     xMin,
     xMax,
     // Likewise, twice the first point's amount puts it halfway up.
