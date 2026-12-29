@@ -7,5 +7,6 @@ The data visualization HTML pages are mainly intended for recording. Order of pr
 1. Low code complexity
 1. Resolution (avoiding pixelation)
 1. Accessibility
+1. Mobile-friendliness
 1. Page load time
 1. Interactivity
