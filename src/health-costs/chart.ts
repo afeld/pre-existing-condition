@@ -7,93 +7,110 @@ import { playIntro, revealData } from "./intro";
 
 const margin = { top: 28, right: 72, bottom: 32, left: 48 };
 
-const createScales = (data: YearCost[], width: number, height: number) => ({
-  x: d3
-    .scaleLinear()
-    .domain(d3.extent(data, (d) => d.year) as [number, number])
-    .range([margin.left, width - margin.right]),
-  y: d3
+/** The scales partway through the intro's expansion, from 0 (the first point is in the middle of the canvas) to 1 (the data fills it). The right and top edges stay put. */
+const createScales = (
+  data: YearCost[],
+  width: number,
+  height: number,
+  expansion: number,
+) => {
+  const y = d3
     .scaleLinear()
     .domain([0, d3.max(data, (d) => d.real)!])
-    .nice()
-    .range([height - margin.bottom, margin.top]),
-});
+    .nice();
+  const bottom = height - margin.bottom;
+  // Where $0 has to be for the first point to be halfway down.
+  const firstShare = data[0].real / y.domain()[1];
+  const startBottom = (height / 2 - margin.top * firstShare) / (1 - firstShare);
+
+  return {
+    x: d3
+      .scaleLinear()
+      .domain(d3.extent(data, (d) => d.year) as [number, number])
+      .range([
+        d3.interpolateNumber(width / 2, margin.left)(expansion),
+        width - margin.right,
+      ]),
+    y: y.range([
+      d3.interpolateNumber(startBottom, bottom)(expansion),
+      margin.top,
+    ]),
+  };
+};
 
 export type Scales = ReturnType<typeof createScales>;
 export type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
 
-const drawAxes = (
-  svg: Svg,
-  data: YearCost[],
-  { x, y }: Scales,
-  width: number,
-) => {
-  const [bottom] = y.range();
-  const axes = svg.append("g");
-
-  axes
-    .append("text")
-    .attr("class", "unit-label")
-    .attr("x", 4)
-    .attr("y", 14)
-    .text(`${data[0].dollarYear} dollars per person`);
-
-  axes
-    .append("g")
-    .attr("class", "grid")
-    .attr("transform", `translate(${margin.left},0)`)
-    .call(
-      d3
-        .axisLeft(y)
-        .ticks(5)
-        .tickSize(-(width - margin.left - margin.right))
-        .tickFormat(d3.format("$~s")),
-    )
-    .call((axis) => axis.select(".domain").remove());
-
-  axes
-    .append("g")
-    .attr("class", "axis")
-    .attr("transform", `translate(0,${bottom})`)
-    .call(
-      d3
-        .axisBottom(x)
-        .ticks(width < 500 ? 4 : 8)
-        .tickFormat(d3.format("d")),
-    );
-
-  return axes;
+/** Few enough years that their labels don't overlap. */
+const yearTickCount = (plotWidth: number) => {
+  if (plotWidth < 110) return 2;
+  if (plotWidth < 330) return 4;
+  return 8;
 };
 
-const drawLine = (svg: Svg, data: YearCost[], { x, y }: Scales) => {
-  const line = d3
-    .line<YearCost>()
-    .x((d) => x(d.year))
-    .y((d) => y(d.real));
+const drawAxes = (svg: Svg, data: YearCost[]) => {
+  const axes = svg.append("g");
+  const unitLabel = axes
+    .append("text")
+    .attr("class", "unit-label")
+    .attr("y", 14)
+    .text(`${data[0].dollarYear} dollars per person`);
+  const yAxis = axes.append("g").attr("class", "grid");
+  const xAxis = axes.append("g").attr("class", "axis");
 
+  // Called on each frame of the intro, as the scales change.
+  return ({ x, y }: Scales, opacity: number) => {
+    const [left, right] = x.range();
+    const [bottom] = y.range();
+
+    axes.style("opacity", opacity);
+    unitLabel.attr("x", left - margin.left + 4);
+    yAxis
+      .attr("transform", `translate(${left},0)`)
+      .call(
+        d3
+          .axisLeft(y)
+          .ticks(5)
+          .tickSize(left - right)
+          .tickFormat(d3.format("$~s")),
+      )
+      .call((axis) => axis.select(".domain").remove());
+    xAxis.attr("transform", `translate(0,${bottom})`).call(
+      d3
+        .axisBottom(x)
+        .ticks(yearTickCount(right - left))
+        .tickFormat(d3.format("d")),
+    );
+  };
+};
+
+const drawLine = (svg: Svg, data: YearCost[]) => {
   const path = svg.append("path").attr("class", "series-line");
   const point = svg
     .append("circle")
     .attr("class", "series-point")
     .attr("r", 4.5);
-
-  // Called on each frame of the intro, with the point leading the line.
-  return (progress: number) => {
-    const revealed = revealData(data, progress);
-    const last = revealed[revealed.length - 1];
-    path.attr("d", line(revealed));
-    point.attr("cx", x(last.year)).attr("cy", y(last.real));
-  };
-};
-
-const drawEndLabel = (svg: Svg, data: YearCost[], { x, y }: Scales) => {
-  const latest = data[data.length - 1];
-  svg
+  const endLabel = svg
     .append("text")
     .attr("class", "end-label")
-    .attr("x", x(latest.year) + 8)
-    .attr("y", y(latest.real) + 4)
-    .text(formatDollars(latest.real));
+    .text(formatDollars(data[data.length - 1].real));
+
+  // Called on each frame of the intro, with the point leading the line.
+  return ({ x, y }: Scales, progress: number) => {
+    const line = d3
+      .line<YearCost>()
+      .x((d) => x(d.year))
+      .y((d) => y(d.real));
+    const revealed = revealData(data, progress);
+    const last = revealed[revealed.length - 1];
+
+    path.attr("d", line(revealed));
+    point.attr("cx", x(last.year)).attr("cy", y(last.real));
+    endLabel
+      .attr("x", x(last.year) + 8)
+      .attr("y", y(last.real) + 4)
+      .style("opacity", progress === 1 ? 1 : 0);
+  };
 };
 
 /** Draws the chart, picking up the intro from startTime. Returns a function that stops the intro. */
@@ -104,7 +121,6 @@ export const drawChart = (
 ) => {
   const width = container.clientWidth;
   const height = Math.max(300, Math.min(480, width * 0.55));
-  const scales = createScales(data, width, height);
 
   container.replaceChildren();
   const svg = d3
@@ -118,19 +134,18 @@ export const drawChart = (
       "Line chart of inflation-adjusted US health spending per person by year. Use the left and right arrow keys to read each year.",
     );
 
-  const axes = drawAxes(svg, data, scales, width);
-  const updateLine = drawLine(svg, data, scales);
+  const updateAxes = drawAxes(svg, data);
+  const updateLine = drawLine(svg, data);
 
   return playIntro(
     startTime,
-    ({ lineProgress, axesOpacity }) => {
-      updateLine(lineProgress);
-      axes.style("opacity", axesOpacity);
+    ({ lineProgress, axesOpacity, expansion }) => {
+      const scales = createScales(data, width, height, expansion);
+      updateAxes(scales, axesOpacity);
+      updateLine(scales, lineProgress);
     },
-    () => {
-      drawEndLabel(svg, data, scales);
-      // Added last, so that hovering doesn't give away the rest of the line.
-      addHoverLayer(container, svg, data, scales);
-    },
+    // Added last, so that hovering doesn't give away the rest of the line.
+    () =>
+      addHoverLayer(container, svg, data, createScales(data, width, height, 1)),
   );
 };
