@@ -2,12 +2,14 @@
 
 import * as Plot from "@observablehq/plot";
 import { axes, chartStyle, tooltip, type Size } from "../shared/plot";
+import type { Ticks } from "../shared/ticks";
 import { formatDollars, type YearCost } from "./data";
 import type { View } from "./timeline";
 
 export const drawChart = (
   data: YearCost[],
   view: View,
+  ticks: Ticks,
   size: Size,
   finished: boolean,
 ) => {
@@ -25,7 +27,7 @@ export const drawChart = (
     y: { domain: [0, view.yMax] },
     marks: [
       axes(
-        size,
+        ticks,
         view.axesOpacity,
         { label: null },
         {

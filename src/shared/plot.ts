@@ -1,6 +1,7 @@
 /** What the charts have in common: their axes, tooltips, and styling. The colors are from styles.css. */
 
 import * as Plot from "@observablehq/plot";
+import type { Opacities, Ticks } from "./ticks";
 
 /** The space available for the chart, in pixels. */
 export interface Size {
@@ -13,9 +14,9 @@ export const chartStyle = {
   fontSize: "12px",
 };
 
-/** The axes and horizontal gridlines, which can be faded. Takes extra options for the marks that label each axis. */
+/** The axes and horizontal gridlines, which can be faded, both all together and for each tick. Takes extra options for the marks that label each axis. */
 export const axes = (
-  { width }: Size,
+  ticks: Ticks,
   opacity: number,
   xOptions: Plot.AxisXOptions,
   yOptions: Plot.AxisYOptions,
@@ -23,23 +24,36 @@ export const axes = (
   const shared = {
     fill: "var(--ink)",
     stroke: "var(--axis)",
-    opacity,
     labelArrow: "none",
   } as const;
+  const tickOpacity = (opacities: Opacities) => ({
+    value: (tick: number) => opacity * opacities.get(tick)!,
+    // Otherwise, Plot stretches the values so that the highest is 1.
+    scale: null,
+  });
   return [
-    Plot.gridY({ ticks: 5, stroke: "var(--grid)", strokeOpacity: opacity }),
+    Plot.gridY([...ticks.y.keys()], {
+      stroke: "var(--grid)",
+      strokeOpacity: tickOpacity(ticks.y),
+    }),
     Plot.frame({ anchor: "left", stroke: "var(--axis)", opacity }),
     Plot.frame({ anchor: "bottom", stroke: "var(--axis)", opacity }),
-    Plot.axisX({
+    Plot.axisX([...ticks.x.keys()], {
       ...shared,
-      // Fewer years on phones, so that the labels don't run together.
-      ticks: width < 500 ? 3 : 5,
       tickFormat: "d",
-      // No partial years.
-      filter: Number.isInteger,
       ...xOptions,
+      opacity: tickOpacity(ticks.x),
+      label: null,
     }),
-    Plot.axisY({ ...shared, ticks: 5, ...yOptions }),
+    Plot.axisY([...ticks.y.keys()], {
+      ...shared,
+      ...yOptions,
+      opacity: tickOpacity(ticks.y),
+      label: null,
+    }),
+    // The titles are separate since they don't fade with the ticks.
+    Plot.axisX([], { ...shared, ...xOptions, opacity }),
+    Plot.axisY([], { ...shared, ...yOptions, opacity }),
   ];
 };
 

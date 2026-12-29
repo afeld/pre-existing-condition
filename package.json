@@ -7,6 +7,7 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@types/d3-array": "^3.2.2",
     "@types/d3-fetch": "^3.0.7",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "@observablehq/plot": "^0.6.19",
+    "d3-array": "^3.2.5",
     "d3-fetch": "^3.0.2"
   }
 }
