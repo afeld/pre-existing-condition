@@ -68,6 +68,50 @@ body {
   height: clamp(300px, 55vw, 480px);
 }
 
+#controls {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  /* Leaves space for the controls before they're added, so that the page doesn't shift. */
+  min-height: 44px;
+  margin: 0.4rem 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+#controls button,
+#controls input {
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
+
+#controls button {
+  margin-right: 0.6rem;
+  padding: 0 1rem;
+  border: 1px solid var(--axis);
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+}
+
+#controls button:hover {
+  border-color: var(--ink);
+}
+
+#controls input {
+  width: 10rem;
+  /* Lets it shrink on phones. */
+  min-width: 0;
+  accent-color: var(--line);
+}
+
+#controls output {
+  /* Keeps the width the same as the number changes. */
+  min-width: 3rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Health care costs page */
 
 .data-table {
