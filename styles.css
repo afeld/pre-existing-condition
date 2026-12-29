@@ -77,61 +77,10 @@ body {
 }
 
 #controls {
-  /* Leaves space for the controls before they're added, so that the page doesn't shift. */
-  min-height: 96px;
-  margin: 0.4rem 0.5rem;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-
-#controls div {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-#controls div + div {
-  margin-top: 8px;
-}
-
-#controls button,
-#controls input {
-  min-height: 44px;
-  font: inherit;
-  cursor: pointer;
-}
-
-#controls button {
-  /* Keeps the width the same between Play and Pause. */
-  min-width: 5.5rem;
-  border: 1px solid var(--axis);
-  border-radius: 8px;
-  background: white;
-  color: var(--ink);
-}
-
-#controls button:hover {
-  border-color: var(--ink);
-}
-
-#controls input {
-  /* Lets it shrink on phones. */
-  min-width: 0;
-  accent-color: var(--line);
-}
-
-#controls .timeline {
-  flex: 1;
-}
-
-#speed {
-  width: 10rem;
-}
-
-#controls output {
-  /* Keeps the width the same as the number changes. */
-  min-width: 3rem;
-  font-variant-numeric: tabular-nums;
+  /* GSDevTools positions itself at the bottom of this. */
+  position: relative;
+  height: 51px;
+  margin: 0.8rem 0.5rem;
 }
 
 /* Health care costs page */

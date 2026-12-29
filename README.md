@@ -8,6 +8,8 @@ Random code used in/around the production.
 
 Each page's code is in its own folder: `src/health-insurance/` and `src/health-costs/`. What they have in common is in `src/shared/`.
 
+The bar below each chart is [GSDevTools](https://gsap.com/docs/v3/Plugins/GSDevTools), for controlling the animation. The space bar plays and pauses, the left arrow restarts, and the up and down arrows change the speed.
+
 1. Install dependencies.
 
    ```sh
