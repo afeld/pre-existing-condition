@@ -10,6 +10,7 @@ import {
   revealData,
   type Scales,
   type Size,
+  zoomLevel,
 } from "./view";
 
 export type Svg = d3.Selection<SVGSVGElement, unknown, null, undefined>;
@@ -68,15 +69,16 @@ const drawAxes = (svg: Svg, data: YearCost[], { width, height }: Size) => {
   };
 };
 
+// Sizes on the finished chart, in pixels.
+const lineWidth = 2;
+const pointRadius = 4.5;
+
 const drawLine = (svg: Svg, data: YearCost[]) => {
   const path = svg.append("path").attr("class", "series-line");
-  const point = svg
-    .append("circle")
-    .attr("class", "series-point")
-    .attr("r", 4.5);
+  const point = svg.append("circle").attr("class", "leading-point");
 
-  // Called on each frame, with the point leading the line.
-  return ({ x, y }: Scales, yearsShown: number) => {
+  // Called on each frame, with the point leading the line. Both get thinner as the view zooms out, as if they were physical objects.
+  return ({ x, y }: Scales, yearsShown: number, zoom: number) => {
     const line = d3
       .line<YearCost>()
       .x((d) => x(d.year))
@@ -84,8 +86,11 @@ const drawLine = (svg: Svg, data: YearCost[]) => {
     const revealed = revealData(data, yearsShown);
     const latest = revealed[revealed.length - 1];
 
-    path.attr("d", line(revealed));
-    point.attr("cx", x(latest.year)).attr("cy", y(latest.real));
+    path.attr("d", line(revealed)).style("stroke-width", lineWidth * zoom);
+    point
+      .attr("cx", x(latest.year))
+      .attr("cy", y(latest.real))
+      .attr("r", pointRadius * zoom);
   };
 };
 
@@ -121,7 +126,7 @@ export const drawChart = (
     drawFrame: (frame) => {
       const scales = createScales(data, size, frame);
       updateAxes(scales, frame.axesOpacity);
-      updateLine(scales, frame.yearsShown);
+      updateLine(scales, frame.yearsShown, zoomLevel(data, size, scales));
     },
     // Added last, so that they don't give away the rest of the line.
     onEnd: () => {

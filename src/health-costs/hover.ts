@@ -17,10 +17,7 @@ export const addHoverLayer = (
     .attr("class", "crosshair")
     .attr("y1", top)
     .attr("y2", bottom);
-  const marker = svg
-    .append("circle")
-    .attr("class", "series-point")
-    .attr("r", 5);
+  const marker = svg.append("circle").attr("class", "hover-point").attr("r", 5);
   const tooltip = d3
     .select(container)
     .append("div")

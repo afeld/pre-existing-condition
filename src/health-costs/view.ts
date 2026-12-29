@@ -68,3 +68,11 @@ export const createScales = (
 };
 
 export type Scales = ReturnType<typeof createScales>;
+
+/** How zoomed in a frame is: how wide a year is compared with the finished chart, where this is 1. */
+export const zoomLevel = (data: YearCost[], { width }: Size, { x }: Scales) => {
+  const yearWidth = x(1) - x(0);
+  const finalYearWidth =
+    (width - margin.left - margin.right) / (data.length - 1);
+  return yearWidth / finalYearWidth;
+};

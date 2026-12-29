@@ -108,6 +108,8 @@ svg {
 .interactive-chart svg {
   touch-action: pan-y;
   font-size: 13px;
+  /* The point is large at the start of the animation, so it extends past the top edge. */
+  overflow: visible;
 }
 
 /* D3 sets a smaller font on the axis groups. */
@@ -119,11 +121,16 @@ svg {
 .series-line {
   fill: none;
   stroke: var(--line);
-  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.series-point {
+.leading-point,
+.hover-point {
   fill: var(--point);
+}
+
+.hover-point {
   stroke: #fff;
   stroke-width: 2;
 }
