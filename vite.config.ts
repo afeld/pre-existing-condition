@@ -5,7 +5,11 @@ export default defineConfig({
   base: "./",
   build: {
     rolldownOptions: {
-      input: ["./index.html", "./healthcare-costs.html"],
+      input: [
+        "./index.html",
+        "./health-insurance.html",
+        "./healthcare-costs.html",
+      ],
     },
   },
 });

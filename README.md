@@ -4,7 +4,7 @@ Random code used in/around the production.
 
 ## Chart
 
-[ECharts](https://echarts.apache.org/) charts of health insurance coverage among NYC adults (`index.html`) and US health care spending per person (`healthcare-costs.html`), written in TypeScript and built with [Vite](https://vite.dev/).
+[ECharts](https://echarts.apache.org/) charts of health insurance coverage among NYC adults (`health-insurance.html`) and US health care spending per person (`healthcare-costs.html`), linked from `index.html`. They're written in TypeScript and built with [Vite](https://vite.dev/).
 
 1. Install dependencies.
 

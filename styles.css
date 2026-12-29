@@ -38,6 +38,11 @@ body {
   max-width: 70ch;
 }
 
+.page-list {
+  padding-left: 1.2rem;
+  line-height: 2.2;
+}
+
 .chart-panel {
   margin-top: 1.3rem;
   background: var(--panel);
@@ -53,11 +58,14 @@ body {
   font-size: 0.9rem;
 }
 
+.page-list a,
 .source-note a {
   color: #1e4e8f;
   text-underline-offset: 2px;
 }
 
+.page-list a:hover,
+.page-list a:focus-visible,
 .source-note a:hover,
 .source-note a:focus-visible {
   color: #0f3a73;

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NYC Adults With Health Insurance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=IBM+Plex+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <h1>NYC Adults With Health Insurance</h1>
+        <p>
+          Estimated share of adult New Yorkers with insurance coverage, derived
+          from NYC Community Health Survey.
+        </p>
+      </header>
+      <section class="chart-panel">
+        <div id="chart"></div>
+        <div id="controls"></div>
+        <p class="source-note">
+          Data source:
+          <a
+            href="https://data.cityofnewyork.us/Health/New-York-City-Community-Health-Survey/csut-3wpr/about_data"
+            target="_blank"
+            rel="noopener noreferrer"
+            >NYC Open Data - New York City Community Health Survey</a
+          >
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="src/main.ts"></script>
+  </body>
+</html>
