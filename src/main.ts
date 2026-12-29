@@ -1,7 +1,8 @@
 /** The line chart of NYC adults with health insurance, which slowly zooms in on the latest years. */
 
 import { loadSurveyData, type Datum } from "./data";
-import { colors, createChart, playSteps } from "./echarts";
+import { colors, createChart } from "./echarts";
+import { playSteps } from "./player";
 
 // Change these to adjust the chart. Times are in milliseconds, and sizes are in pixels.
 const zoomDuration = 12000;

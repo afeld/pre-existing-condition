@@ -1,4 +1,4 @@
-/** What the charts have in common: the parts of ECharts they use, their styling, and playing their animations. */
+/** What the charts have in common: the parts of ECharts they use, and their styling. */
 
 import { LineChart, ScatterChart } from "echarts/charts";
 import {
@@ -9,7 +9,6 @@ import {
 } from "echarts/components";
 import * as echarts from "echarts/core";
 import { SVGRenderer } from "echarts/renderers";
-import { createControls } from "./controls";
 
 echarts.use([
   LineChart,
@@ -85,54 +84,4 @@ export const createChart = ({
     },
   });
   return chart;
-};
-
-// ECharts needs a few frames to move things toward each step. In milliseconds.
-const shortestStep = 50;
-
-/**
- * Plays an animation by showing each step in turn, taking its duration (in milliseconds, at normal speed) to animate to it. Goes straight to the last step for people who prefer reduced motion, until they restart it.
- *
- * ECharts doesn't animate everything (such as a line's thickness), and skips animating large changes, so many small steps are smoother than a few big ones.
- */
-export const playSteps = <Step extends { duration: number }>(
-  chart: echarts.EChartsType,
-  steps: Step[],
-  optionsFor: (step: Step, isLast: boolean) => object,
-) => {
-  const first = steps[0];
-  const last = steps[steps.length - 1];
-  let latestRun = 0;
-
-  const show = (step: Step, duration: number) =>
-    chart.setOption({
-      animationDurationUpdate: duration,
-      // Not while animating, so that the mouse doesn't affect recordings.
-      tooltip: { show: step === last },
-      ...optionsFor(step, step === last),
-    });
-
-  const play = async () => {
-    const run = ++latestRun;
-    let duration = 0;
-    for (const step of steps) {
-      duration += step.duration / getSpeed();
-      // At high speeds, skip steps that would be too short.
-      if (duration < shortestStep && step !== first && step !== last) continue;
-
-      // Jump to the first step, rather than animating back to it when restarting.
-      show(step, step === first ? 0 : duration);
-      await new Promise((resolve) => setTimeout(resolve, duration));
-      // Stop if it was restarted in the meantime.
-      if (run !== latestRun) return;
-      duration = 0;
-    }
-  };
-
-  const getSpeed = createControls(play);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    show(last, 0);
-  } else {
-    play();
-  }
 };

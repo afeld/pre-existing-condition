@@ -69,14 +69,21 @@ body {
 }
 
 #controls {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
   /* Leaves space for the controls before they're added, so that the page doesn't shift. */
-  min-height: 44px;
+  min-height: 96px;
   margin: 0.4rem 0.5rem;
   color: var(--muted);
   font-size: 0.9rem;
+}
+
+#controls div {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+#controls div + div {
+  margin-top: 8px;
 }
 
 #controls button,
@@ -87,8 +94,8 @@ body {
 }
 
 #controls button {
-  margin-right: 0.6rem;
-  padding: 0 1rem;
+  /* Keeps the width the same between Play and Pause. */
+  min-width: 5.5rem;
   border: 1px solid var(--axis);
   border-radius: 8px;
   background: white;
@@ -100,10 +107,17 @@ body {
 }
 
 #controls input {
-  width: 10rem;
   /* Lets it shrink on phones. */
   min-width: 0;
   accent-color: var(--line);
+}
+
+#controls .timeline {
+  flex: 1;
+}
+
+#speed {
+  width: 10rem;
 }
 
 #controls output {
