@@ -1,6 +1,5 @@
-import { createChart } from "./chart";
+import { drawChart } from "./chart";
 import { formatDollars, loadCosts, type YearCost } from "./data";
-import { playTimeline } from "./timeline";
 
 const writeSummary = (data: YearCost[]) => {
   const first = data[0];
@@ -26,7 +25,5 @@ const fillTable = (data: YearCost[]) => {
 loadCosts().then((data) => {
   writeSummary(data);
   fillTable(data);
-
-  const container = document.querySelector<HTMLElement>("#chart")!;
-  playTimeline(data, createChart(container, data));
+  drawChart(data);
 });

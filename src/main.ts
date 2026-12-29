@@ -1,12 +1,15 @@
 /** The line chart of NYC adults with health insurance, which slowly zooms in on the latest years. */
 
 import { loadSurveyData, type Datum } from "./data";
-import { colors, initChart, playSteps, prefersReducedMotion } from "./echarts";
+import { colors, createChart, playSteps } from "./echarts";
 
+// Change these to adjust the chart. Times are in milliseconds, and sizes are in pixels.
 const zoomDuration = 12000;
 const zoomSteps = 120;
 const yearsZoomedInOn = 2;
 const percentagePointsZoomedInOn = 15;
+const lineWidth = 3;
+const pointSize = 9;
 
 interface View {
   yearMin: number;
@@ -45,60 +48,45 @@ const easeInOut = (t: number) =>
 const labelWholeNumbers = (suffix: string) => (value: number) =>
   Number.isInteger(value) ? `${value}${suffix}` : "";
 
-const createChart = (container: HTMLElement, data: Datum[]) => {
-  const chart = initChart(
-    container,
-    "Line chart of percent of NYC adults with health insurance by year.",
-  );
-
-  chart.setOption({
-    animationEasingUpdate: "linear",
-    grid: { top: 24, right: 28, bottom: 56, left: 66 },
-    tooltip: {
-      trigger: "axis",
-      formatter: ([{ dataIndex }]: { dataIndex: number }[]) => {
-        const { year, insuredPct } = data[dataIndex];
-        return `<strong>${year}</strong><br>${insuredPct.toFixed(1)}% insured`;
-      },
+const drawChart = (data: Datum[]) => {
+  const chart = createChart({
+    description:
+      "Line chart of percent of NYC adults with health insurance by year.",
+    tooltip: (index) => {
+      const { year, insuredPct } = data[index];
+      return `<strong>${year}</strong><br>${insuredPct.toFixed(1)}% insured`;
     },
+  });
+
+  // What stays the same throughout.
+  chart.setOption({
+    grid: { top: 24, right: 28, bottom: 56, left: 66 },
     xAxis: {
-      type: "value",
       name: "Year",
       nameLocation: "middle",
-      minInterval: 1,
       max: data[data.length - 1].year,
       axisLabel: { formatter: labelWholeNumbers("") },
-      splitLine: { show: false },
     },
     yAxis: {
-      type: "value",
       name: "Adults with health insurance (%)",
       nameLocation: "middle",
       minInterval: 1,
       axisLabel: { formatter: labelWholeNumbers("%"), showMaxLabel: false },
-      splitLine: { lineStyle: { color: colors.grid } },
     },
     series: {
       type: "line",
       data: data.map((d) => [d.year, d.insuredPct]),
       symbol: "circle",
-      symbolSize: 9,
+      symbolSize: pointSize,
       itemStyle: { color: colors.point },
-      lineStyle: { color: colors.line, width: 3 },
+      lineStyle: { color: colors.line, width: lineWidth },
     },
   });
 
-  return ({ yearMin, percentMin, percentMax, duration }: View) =>
-    chart.setOption({
-      animationDurationUpdate: duration,
-      xAxis: { min: yearMin },
-      yAxis: { min: percentMin, max: percentMax },
-    });
+  playSteps(chart, createViews(data), (view) => ({
+    xAxis: { min: view.yearMin },
+    yAxis: { min: view.percentMin, max: view.percentMax },
+  }));
 };
 
-loadSurveyData().then((data) => {
-  const container = document.querySelector<HTMLElement>("#chart")!;
-  const show = createChart(container, data);
-  const views = createViews(data);
-  playSteps(prefersReducedMotion() ? views.slice(-1) : views, show);
-});
+loadSurveyData().then(drawChart);

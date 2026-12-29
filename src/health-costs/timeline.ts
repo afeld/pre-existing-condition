@@ -9,16 +9,18 @@
  * This module lists the steps to go through. chart.ts shows each one, and ECharts animates between them.
  */
 
-import { playSteps, prefersReducedMotion } from "../echarts";
 import type { YearCost } from "./data";
 
-// Change these to adjust the animation. Times are in milliseconds.
+// Change these to adjust the chart. Times are in milliseconds.
 const holdDuration = 2000;
 const growYears = 3;
 const growTimePerYear = 3700;
 const recenterYears = 10;
 const followTimePerYear = 270;
 const axesFadeYears = 9;
+// Sizes on the finished chart, in pixels. They start larger, since the view starts zoomed in.
+const lineWidth = 2;
+const pointSize = 9;
 // ECharts doesn't animate the line's thickness or the axes' opacity, so short steps are needed until the axes have faded in.
 const shortStepsPerYear = 5;
 const shortStepYears = growYears + recenterYears + axesFadeYears;
@@ -36,10 +38,9 @@ export interface Step {
   xMax: number;
   /** The amount at the top edge. The bottom is always $0. */
   yMax: number;
-  /** How wide a year is compared with the finished chart, where this is 1. */
-  zoom: number;
+  lineWidth: number;
+  pointSize: number;
   axesOpacity: number;
-  finished: boolean;
 }
 
 /** How far a value is from start to start + length, from 0 to 1. */
@@ -69,6 +70,9 @@ const createStep = (
   const timePerYear =
     growTimePerYear * (followTimePerYear / growTimePerYear) ** recentered;
 
+  // How wide a year is compared with the finished chart.
+  const zoom = totalYears / (xMax - xMin);
+
   return {
     yearsShown,
     xTip: first.year + yearsShown,
@@ -78,17 +82,17 @@ const createStep = (
     xMax,
     // Likewise, twice the first point's amount puts it halfway up.
     yMax: Math.max(first.real * 2, highest),
-    zoom: totalYears / (xMax - xMin),
+    lineWidth: lineWidth * zoom,
+    pointSize: pointSize * zoom,
     axesOpacity: progressThrough(
       yearsShown,
       growYears + recenterYears,
       axesFadeYears,
     ),
-    finished: yearsShown === totalYears,
   };
 };
 
-const createSteps = (data: YearCost[]) => {
+export const createSteps = (data: YearCost[]) => {
   const shortSteps = Array.from(
     { length: shortStepYears * shortStepsPerYear + 1 },
     (_, i) => createStep(data, i / shortStepsPerYear, 1 / shortStepsPerYear),
@@ -102,14 +106,4 @@ const createSteps = (data: YearCost[]) => {
   // Nothing moves on the way to the first step, so its duration is the hold.
   shortSteps[0].duration = holdDuration;
   return [...shortSteps, ...yearlySteps];
-};
-
-/** Goes through the steps, or straight to the last one for people who prefer reduced motion. */
-export const playTimeline = (data: YearCost[], show: (step: Step) => void) => {
-  const steps = createSteps(data);
-  if (prefersReducedMotion()) {
-    show({ ...steps[steps.length - 1], duration: 0 });
-  } else {
-    playSteps(steps, show);
-  }
 };
