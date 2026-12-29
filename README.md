@@ -20,6 +20,19 @@ A D3 chart of health insurance coverage in NYC, written in TypeScript and built 
 
 To type-check and build into `dist/`, run `npm run build`, then `npm run preview` to serve the result.
 
+## Health care costs data
+
+`data/us_health_costs.csv` holds US national health spending per person for each year, in both the dollars of the time and inflation-adjusted dollars. To refresh it (CMS publishes a new year around December):
+
+```sh
+uv run scripts/fetch_health_costs.py
+```
+
+- Spending is total [National Health Expenditure](https://www.cms.gov/data-research/statistics-trends-and-reports/national-health-expenditure-data/historical) per capita from CMS, which includes public and private spending.
+- Inflation adjustment uses the [CPI-U for all items](https://fred.stlouisfed.org/series/CPIAUCNS) from FRED, not the medical care index, so that rising health care prices still show up.
+
+Run the tests with `uv run pytest`.
+
 ## Analysis
 
 Create a `.env` file with an [X bearer token](https://docs.x.com/make-your-first-request).
