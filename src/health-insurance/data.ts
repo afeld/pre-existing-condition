@@ -2,7 +2,7 @@
 
 import { csv } from "d3-fetch";
 // Importing the URL makes Vite include the CSV in the build.
-import surveyUrl from "../data/New_York_City_Community_Health_Survey_20260325.csv?url";
+import surveyUrl from "../../data/New_York_City_Community_Health_Survey_20260325.csv?url";
 
 export interface Datum {
   year: number;

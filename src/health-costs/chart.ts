@@ -1,7 +1,7 @@
 /** The line chart of spending by year. ECharts draws it, and animates between the steps in timeline.ts. */
 
-import { axisColors, colors, createChart, fade } from "../echarts";
-import { playSteps } from "../player";
+import { axisColors, colors, createChart, fade } from "../shared/echarts";
+import { playSteps } from "../shared/player";
 import { formatDollars, type YearCost } from "./data";
 import { createSteps } from "./timeline";
 
