@@ -2,8 +2,6 @@
   --panel: rgba(255, 255, 255, 0.86);
   --ink: #1e2a39;
   --muted: #4b5d74;
-  --line: #c04b35;
-  --point: #8c2d1b;
   --grid: #cfd8e4;
 }
 
@@ -64,93 +62,10 @@ body {
 
 #chart {
   width: 100%;
-}
-
-svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.axis path,
-.axis line {
-  stroke: #8fa0b6;
-}
-
-.grid line {
-  stroke: var(--grid);
-  stroke-opacity: 0.8;
-}
-
-.tooltip {
-  position: absolute;
-  pointer-events: none;
-  background: #253449;
-  color: #fff;
-  border-radius: 8px;
-  padding: 0.4rem 0.55rem;
-  font-size: 0.85rem;
-  line-height: 1.2;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.2);
-  opacity: 0;
-  transform: translate(-50%, -130%);
-  transition: opacity 140ms ease;
+  height: clamp(300px, 55vw, 480px);
 }
 
 /* Health care costs page */
-
-.interactive-chart {
-  position: relative;
-  min-height: 300px;
-}
-
-/* Vertical swipes still scroll the page on touch screens. */
-.interactive-chart svg {
-  touch-action: pan-y;
-  font-size: 13px;
-  /* The point is large at the start of the animation, so it extends past the top edge. */
-  overflow: visible;
-}
-
-/* D3 sets a smaller font on the axis groups. */
-.interactive-chart .tick text {
-  font-family: "IBM Plex Sans", sans-serif;
-  font-size: 13px;
-}
-
-.series-line {
-  fill: none;
-  stroke: var(--line);
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.leading-point,
-.hover-point {
-  fill: var(--point);
-}
-
-.hover-point {
-  stroke: #fff;
-  stroke-width: 2;
-}
-
-.end-label {
-  fill: var(--ink);
-  font-weight: 500;
-}
-
-.unit-label {
-  fill: var(--muted);
-}
-
-.crosshair {
-  stroke: #8fa0b6;
-}
-
-.interactive-chart .tooltip {
-  white-space: nowrap;
-}
 
 .data-table {
   margin: 0.8rem 0.5rem 0.2rem;

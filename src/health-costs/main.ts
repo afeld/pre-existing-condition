@@ -1,5 +1,6 @@
-import { drawChart } from "./chart";
+import { createChart } from "./chart";
 import { formatDollars, loadCosts, type YearCost } from "./data";
+import { playTimeline } from "./timeline";
 
 const writeSummary = (data: YearCost[]) => {
   const first = data[0];
@@ -27,14 +28,5 @@ loadCosts().then((data) => {
   fillTable(data);
 
   const container = document.querySelector<HTMLElement>("#chart")!;
-  const startTime = performance.now();
-  let drawnWidth = 0;
-  let stopIntro = () => {};
-  // Also fires once on observe, which does the first draw. Drawing changes the container's height, so only a new width redraws.
-  new ResizeObserver(() => {
-    if (container.clientWidth === drawnWidth) return;
-    drawnWidth = container.clientWidth;
-    stopIntro();
-    stopIntro = drawChart(container, data, startTime);
-  }).observe(container);
+  playTimeline(data, createChart(container, data));
 });
