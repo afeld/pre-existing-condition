@@ -1,8 +1,9 @@
 /** The crosshair and tooltip that follow the pointer or the arrow keys. */
 
 import * as d3 from "d3";
-import type { Scales, Svg } from "./chart";
+import type { Svg } from "./chart";
 import { formatDollars, type YearCost } from "./data";
+import type { Scales } from "./view";
 
 export const addHoverLayer = (
   container: HTMLElement,
