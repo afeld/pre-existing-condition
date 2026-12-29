@@ -9,6 +9,7 @@
  * This module works out what to show at each moment. chart.ts draws it.
  */
 
+import { scaleLinear } from "d3-scale";
 import type { YearCost } from "./data";
 
 // Change these to adjust the chart. Times are in milliseconds.
@@ -43,18 +44,21 @@ export interface View {
   axesOpacity: number;
 }
 
-/** How far a value is from start to start + length, from 0 to 1. */
-const progressThrough = (value: number, start: number, length: number) =>
-  Math.max(0, Math.min(1, (value - start) / length));
-
 /** The extra time that easing takes, in years at full speed, up to a distance from where the line is stopped. The speed changes at a constant rate. */
 const easingTime = (distance: number, easeYears: number) =>
   distance < easeYears
     ? 2 * Math.sqrt(easeYears * Math.max(0, distance)) - distance
     : easeYears;
 
-const recenteredAt = (yearsShown: number) =>
-  progressThrough(yearsShown, growYears, recenterYears);
+// These go from 0 to 1, based on how many years the line covers.
+const fullWidthYears = growYears + recenterYears;
+const recenteredAt = scaleLinear([growYears, fullWidthYears], [0, 1]).clamp(
+  true,
+);
+const axesOpacityAt = scaleLinear(
+  [fullWidthYears, fullWidthYears + axesFadeYears],
+  [0, 1],
+).clamp(true);
 
 /** When the line gets to a number of years, for every hundredth of a year. */
 const createArrivals = (totalYears: number) => {
@@ -85,15 +89,10 @@ export const createTimeline = (data: YearCost[]) => {
   // A whole number so that the end of the timeline slider is exactly the end.
   const duration = Math.ceil(arrivals[arrivals.length - 1]);
 
-  const yearsShownAt = (time: number) => {
-    if (time <= holdDuration) return 0;
-    const next = arrivals.findIndex((arrival) => arrival >= time);
-    if (next === -1) return totalYears;
-    const previous = next - 1;
-    const partway =
-      (time - arrivals[previous]) / (arrivals[next] - arrivals[previous]);
-    return (previous + partway) / arrivalsPerYear;
-  };
+  const yearsShownAt = scaleLinear(
+    arrivals,
+    arrivals.map((_, i) => i / arrivalsPerYear),
+  ).clamp(true);
   return { duration, yearsShownAt };
 };
 
@@ -124,10 +123,6 @@ export const createView = (data: YearCost[], yearsShown: number): View => {
     yMax: Math.max(first.real * 2, highest),
     lineWidth: lineWidth * zoom,
     pointSize: pointSize * zoom,
-    axesOpacity: progressThrough(
-      yearsShown,
-      growYears + recenterYears,
-      axesFadeYears,
-    ),
+    axesOpacity: axesOpacityAt(yearsShown),
   };
 };

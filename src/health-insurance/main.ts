@@ -1,6 +1,7 @@
 /** The line chart of NYC adults with health insurance, which slowly zooms in on the latest years. */
 
 import * as Plot from "@observablehq/plot";
+import { easeCubicInOut } from "d3-ease";
 import { loadSurveyData, type Datum } from "./data";
 import { play } from "../shared/player";
 import { axes, chartStyle, tooltip, type Size } from "../shared/plot";
@@ -13,10 +14,6 @@ const percentagePointsZoomedInOn = 15;
 const lineWidth = 3;
 const pointSize = 9;
 
-/** Starts and ends slowly. */
-const easeInOut = (t: number) =>
-  t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2;
-
 interface View {
   x: [firstYear: number, lastYear: number];
   y: [minPercentage: number, maxPercentage: number];
@@ -24,7 +21,7 @@ interface View {
 
 /** What's visible, from all of the data (at the start) to the latest years (at the end). */
 const viewAt = (data: Datum[], time: number): View => {
-  const progress = easeInOut(time / zoomDuration);
+  const progress = easeCubicInOut(time / zoomDuration);
   const percentages = data.map((d) => d.insuredPct);
   const firstYear = data[0].year;
   const lastYear = data[data.length - 1].year;
