@@ -3,133 +3,61 @@
 import type { EChartsType } from "echarts/core";
 import { createControls } from "./controls";
 
-// ECharts needs a few frames to move things toward each step. In milliseconds.
-const shortestStep = 50;
-
-/**
- * Plays an animation by showing each step in turn, taking its duration (in milliseconds, at normal speed) to animate to it. Goes straight to the last step for people who prefer reduced motion, until they play it.
- *
- * ECharts doesn't animate everything (such as a line's thickness), and skips animating large changes, so many small steps are smoother than a few big ones.
- */
-export const playSteps = <Step extends { duration: number }>(
+/** Plays an animation by drawing the chart as it should look at each moment. The duration and time are in milliseconds, at normal speed. Shows the end for people who prefer reduced motion, until they play it. */
+export const play = (
   chart: EChartsType,
-  steps: Step[],
-  optionsFor: (step: Step, isLast: boolean) => object,
+  duration: number,
+  optionsAt: (time: number, finished: boolean) => object,
 ) => {
-  const last = steps.length - 1;
-  // When the chart arrives at each step, at normal speed. These are whole numbers so that the end of the timeline is exactly the last step.
-  let total = 0;
-  const arrivals = steps.map((step) => (total += Math.round(step.duration)));
+  const { playButton, restartButton, timeline, speed } =
+    createControls(duration);
+  // This doesn't animate anything itself. It's a clock that can be paused, moved, and sped up.
+  const clock = new Animation(new KeyframeEffect(null, null, duration));
+  let drawnTime: number | undefined;
 
-  const { playButton, restartButton, timeline, speed } = createControls(total);
-  const { animation } = chart.getZr();
-
-  let position = 0;
-  let playing = false;
-  let dragging = false;
-  // The step that the chart is at or on the way to, and how fast it's going there.
-  let current = 0;
-  let currentSpeed = 1;
-
-  const show = (index: number, duration: number) => {
-    current = index;
-    chart.setOption({
-      animationDurationUpdate: duration,
-      // Not while animating, so that the mouse doesn't affect recordings.
-      tooltip: { show: index === last },
-      ...optionsFor(steps[index], index === last),
-    });
-  };
-
-  const showNext = () => {
-    currentSpeed = speed.valueAsNumber;
-    // At high speeds, skip steps that would be too short.
-    const next = arrivals.findIndex(
-      (arrival) => arrival - position >= shortestStep * currentSpeed,
-    );
-    const index = next === -1 ? last : next;
-    show(index, Math.max(0, arrivals[index] - position) / currentSpeed);
-  };
-
-  const updateTimeline = () => {
-    timeline.valueAsNumber = position;
-    const seconds = (time: number) => Math.round(time / 1000);
-    timeline.setAttribute(
-      "aria-valuetext",
-      `${seconds(position)} of ${seconds(total)} seconds`,
-    );
-  };
-
-  /** Jumps to the latest step at a position in the timeline. */
-  const seek = (newPosition: number) => {
-    position = newPosition;
-    currentSpeed = speed.valueAsNumber;
-    const index = Math.max(
-      0,
-      arrivals.findLastIndex((arrival) => arrival <= position),
-    );
-    // ECharts wouldn't finish moving the line to a step that it's already on the way to.
-    if (index === current) show(index === 0 ? last : 0, 0);
-    show(index, 0);
-    animation.resume();
-    updateTimeline();
-  };
-
-  const setPlaying = (newPlaying: boolean) => {
-    playing = newPlaying;
-    playButton.textContent = playing ? "Pause" : "Play";
-    if (playing) animation.resume();
-    else animation.pause();
-  };
-
-  let previousTime = performance.now();
-  const onFrame = (time: number) => {
-    if (playing && !dragging) {
-      position = Math.min(
-        total,
-        position + (time - previousTime) * currentSpeed,
+  const update = () => {
+    const time = Number(clock.currentTime);
+    if (time !== drawnTime) {
+      const finished = time === duration;
+      chart.setOption({
+        // Not while playing, so that the mouse doesn't affect recordings.
+        tooltip: { show: finished },
+        ...optionsAt(time, finished),
+      });
+      timeline.valueAsNumber = time;
+      timeline.setAttribute(
+        "aria-valuetext",
+        `${Math.round(time / 1000)} of ${Math.round(duration / 1000)} seconds`,
       );
-      if (position >= arrivals[current] && current !== last) showNext();
-      updateTimeline();
-      if (position === total) {
-        setPlaying(false);
-        // The tooltip uses animation too.
-        animation.resume();
-      }
+      drawnTime = time;
     }
-    previousTime = time;
-    requestAnimationFrame(onFrame);
-  };
-
-  const restart = () => {
-    seek(0);
-    setPlaying(true);
+    playButton.textContent = clock.playState === "running" ? "Pause" : "Play";
+    requestAnimationFrame(update);
   };
 
   playButton.addEventListener("click", () => {
-    if (position === total) restart();
-    else setPlaying(!playing);
+    if (clock.playState === "running") clock.pause();
+    // Starts over if it's at the end.
+    else clock.play();
   });
-  restartButton.addEventListener("click", restart);
+  restartButton.addEventListener("click", () => {
+    clock.currentTime = 0;
+    clock.play();
+  });
+  speed.addEventListener("input", () => {
+    clock.playbackRate = speed.valueAsNumber;
+  });
 
-  timeline.addEventListener("input", () => seek(timeline.valueAsNumber));
+  timeline.addEventListener("input", () => {
+    clock.currentTime = timeline.valueAsNumber;
+  });
   timeline.addEventListener("pointerdown", () => {
-    dragging = true;
-    animation.pause();
+    if (clock.playState !== "running") return;
+    clock.pause();
+    window.addEventListener("pointerup", () => clock.play(), { once: true });
   });
-  for (const event of ["pointerup", "pointercancel"]) {
-    window.addEventListener(event, () => {
-      if (dragging && playing) animation.resume();
-      dragging = false;
-    });
-  }
 
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    seek(total);
-    setPlaying(false);
-    animation.resume();
-  } else {
-    restart();
-  }
-  requestAnimationFrame(onFrame);
+  clock.play();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) clock.finish();
+  update();
 };

@@ -6,7 +6,7 @@
  * 3. Recenter: the line keeps growing in time, speeding up, while its start moves from the middle to the left until the line is full width.
  * 4. Follow: the axes fade in. The line keeps growing in time, and the view zooms out to keep it full width.
  *
- * This module lists the steps to go through. chart.ts shows each one, and ECharts animates between them.
+ * This module works out what to show at each moment. chart.ts draws it.
  */
 
 import type { YearCost } from "./data";
@@ -24,20 +24,15 @@ const easeOutYears = 5;
 // Sizes on the finished chart, in pixels. They start larger, since the view starts zoomed in.
 const lineWidth = 2;
 const pointSize = 9;
-// ECharts doesn't animate the line's thickness or the axes' opacity, so short steps are needed until the axes have faded in.
-const shortStepsPerYear = 5;
-const shortStepYears = growYears + recenterYears + axesFadeYears;
 
-export interface Step {
+const arrivalsPerYear = 100;
+
+export interface View {
   /** How many years the line covers, including a fraction of one. */
   yearsShown: number;
   /** The year and amount at the end of the line, which can be partway between two years. */
   xTip: number;
   yTip: number;
-  /** How long it takes to get here from the previous step. */
-  duration: number;
-  /** How the speed changes on the way here, as an ECharts easing. */
-  easing: "quadraticIn" | "linear" | "quadraticOut";
   /** The years at the left and right edges. */
   xMin: number;
   xMax: number;
@@ -58,14 +53,53 @@ const easingTime = (distance: number, easeYears: number) =>
     ? 2 * Math.sqrt(easeYears * Math.max(0, distance)) - distance
     : easeYears;
 
-const createStep = (
-  data: YearCost[],
-  yearsShown: number,
-  yearsSincePrevious: number,
-): Step => {
+const recenteredAt = (yearsShown: number) =>
+  progressThrough(yearsShown, growYears, recenterYears);
+
+/** When the line gets to a number of years, for every hundredth of a year. */
+const createArrivals = (totalYears: number) => {
+  const interval = 1 / arrivalsPerYear;
+  let time = holdDuration;
+  return Array.from({ length: totalYears * arrivalsPerYear + 1 }, (_, i) => {
+    if (i === 0) return time;
+    const yearsShown = i * interval;
+    const previous = yearsShown - interval;
+    const easingIn =
+      easingTime(yearsShown, easeInYears) - easingTime(previous, easeInYears);
+    const easingOut =
+      easingTime(totalYears - previous, easeOutYears) -
+      easingTime(totalYears - yearsShown, easeOutYears);
+    // Goes from the slow pace to the fast one while recentering.
+    const timePerYear =
+      growTimePerYear *
+      (followTimePerYear / growTimePerYear) ** recenteredAt(yearsShown);
+    time += timePerYear * (interval + easingIn + easingOut);
+    return time;
+  });
+};
+
+/** Returns the animation's duration, and a function that gives how many years the line covers at a time. */
+export const createTimeline = (data: YearCost[]) => {
+  const totalYears = data.length - 1;
+  const arrivals = createArrivals(totalYears);
+  // A whole number so that the end of the timeline slider is exactly the end.
+  const duration = Math.ceil(arrivals[arrivals.length - 1]);
+
+  const yearsShownAt = (time: number) => {
+    if (time <= holdDuration) return 0;
+    const next = arrivals.findIndex((arrival) => arrival >= time);
+    if (next === -1) return totalYears;
+    const previous = next - 1;
+    const partway =
+      (time - arrivals[previous]) / (arrivals[next] - arrivals[previous]);
+    return (previous + partway) / arrivalsPerYear;
+  };
+  return { duration, yearsShownAt };
+};
+
+export const createView = (data: YearCost[], yearsShown: number): View => {
   const first = data[0];
   const totalYears = data.length - 1;
-  const recentered = progressThrough(yearsShown, growYears, recenterYears);
   const before = data[Math.floor(yearsShown)].real;
   const after = data[Math.ceil(yearsShown)].real;
   const yTip = before + (after - before) * (yearsShown % 1);
@@ -75,19 +109,8 @@ const createStep = (
   );
 
   // Having as many years before the first point as after it puts it in the middle.
-  const xMin = first.year - growYears * (1 - recentered);
+  const xMin = first.year - growYears * (1 - recenteredAt(yearsShown));
   const xMax = first.year + Math.max(yearsShown, growYears);
-  // Goes from the slow pace to the fast one while recentering.
-  const timePerYear =
-    growTimePerYear * (followTimePerYear / growTimePerYear) ** recentered;
-
-  const previous = yearsShown - yearsSincePrevious;
-  const easingIn =
-    easingTime(yearsShown, easeInYears) - easingTime(previous, easeInYears);
-  const easingOut =
-    easingTime(totalYears - previous, easeOutYears) -
-    easingTime(totalYears - yearsShown, easeOutYears);
-
   // How wide a year is compared with the finished chart.
   const zoom = totalYears / (xMax - xMin);
 
@@ -95,14 +118,6 @@ const createStep = (
     yearsShown,
     xTip: first.year + yearsShown,
     yTip,
-    duration: timePerYear * (yearsSincePrevious + easingIn + easingOut),
-    // The steps in between are short enough for their durations to do the easing.
-    easing:
-      previous === 0
-        ? "quadraticIn"
-        : yearsShown === totalYears
-          ? "quadraticOut"
-          : "linear",
     xMin,
     xMax,
     // Likewise, twice the first point's amount puts it halfway up.
@@ -115,20 +130,4 @@ const createStep = (
       axesFadeYears,
     ),
   };
-};
-
-export const createSteps = (data: YearCost[]) => {
-  const shortSteps = Array.from(
-    { length: shortStepYears * shortStepsPerYear + 1 },
-    (_, i) => createStep(data, i / shortStepsPerYear, 1 / shortStepsPerYear),
-  );
-  // ECharts moves gridlines to whole pixels at each step, which looks jittery if the steps are short and the movement is slow.
-  const yearlySteps = data
-    .map((_, yearsShown) => yearsShown)
-    .slice(shortStepYears + 1)
-    .map((yearsShown) => createStep(data, yearsShown, 1));
-
-  // Nothing moves on the way to the first step, so its duration is the hold.
-  shortSteps[0].duration = holdDuration;
-  return [...shortSteps, ...yearlySteps];
 };

@@ -1,9 +1,9 @@
-/** The line chart of spending by year. ECharts draws it, and animates between the steps in timeline.ts. */
+/** The line chart of spending by year. timeline.ts works out what to show at each moment. */
 
 import { axisColors, colors, createChart, fade } from "../shared/echarts";
-import { playSteps } from "../shared/player";
+import { play } from "../shared/player";
 import { formatDollars, type YearCost } from "./data";
-import { createSteps } from "./timeline";
+import { createTimeline, createView } from "./timeline";
 
 export const drawChart = (data: YearCost[]) => {
   const chart = createChart({
@@ -60,34 +60,37 @@ export const drawChart = (data: YearCost[]) => {
     ],
   });
 
-  playSteps(chart, createSteps(data), (step, isLast) => {
-    const tip = [step.xTip, step.yTip];
-    const axis = axisColors(step.axesOpacity);
+  const { duration, yearsShownAt } = createTimeline(data);
+  play(chart, duration, (time, finished) => {
+    const view = createView(data, yearsShownAt(time));
+    const tip = [view.xTip, view.yTip];
+    const axis = axisColors(view.axesOpacity);
     return {
-      animationEasingUpdate: step.easing,
       title: {
         textStyle: {
-          color: fade(colors.muted, step.axesOpacity),
+          color: fade(colors.muted, view.axesOpacity),
           fontSize: 13,
           fontWeight: "normal",
         },
       },
-      xAxis: { ...axis, min: step.xMin, max: step.xMax },
-      yAxis: { ...axis, max: step.yMax },
+      xAxis: { ...axis, min: view.xMin, max: view.xMax },
+      yAxis: { ...axis, max: view.yMax },
       series: [
         {
           id: "line",
-          // Years to come wait at the tip, so that the line grows out of it.
-          data: data.map((d, i) =>
-            i <= step.yearsShown ? [d.year, d.real] : tip,
-          ),
-          lineStyle: { width: step.lineWidth },
+          data: [
+            ...data
+              .slice(0, Math.ceil(view.yearsShown))
+              .map((d) => [d.year, d.real]),
+            tip,
+          ],
+          lineStyle: { width: view.lineWidth },
         },
         {
           id: "tip",
           data: [tip],
-          symbolSize: step.pointSize,
-          label: { show: isLast },
+          symbolSize: view.pointSize,
+          label: { show: finished },
         },
       ],
     };

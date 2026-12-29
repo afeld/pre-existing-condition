@@ -2,25 +2,17 @@
 
 import { loadSurveyData, type Datum } from "./data";
 import { colors, createChart } from "../shared/echarts";
-import { playSteps } from "../shared/player";
+import { play } from "../shared/player";
 
 // Change these to adjust the chart. Times are in milliseconds, and sizes are in pixels.
 const zoomDuration = 12000;
-const zoomSteps = 120;
 const yearsZoomedInOn = 2;
 const percentagePointsZoomedInOn = 15;
 const lineWidth = 3;
 const pointSize = 9;
 
-interface View {
-  yearMin: number;
-  percentMin: number;
-  percentMax: number;
-  duration: number;
-}
-
-/** What's visible at each step, starting with all of the data. */
-const createViews = (data: Datum[]): View[] => {
+/** What's visible, from all of the data (when progress is 0) to the latest years (when it's 1). */
+const viewAt = (data: Datum[], progress: number) => {
   const percentages = data.map((d) => d.insuredPct);
   const firstYear = data[0].year;
   const lastYear = data[data.length - 1].year;
@@ -28,17 +20,15 @@ const createViews = (data: Datum[]): View[] => {
   const zoomedInMin = Math.floor(Math.min(...percentages));
   const zoomedInMax = zoomedInMin + percentagePointsZoomedInOn;
 
-  return Array.from({ length: zoomSteps + 1 }, (_, i) => {
-    const progress = easeInOut(i / zoomSteps);
-    const between = (start: number, end: number) =>
-      start + (end - start) * progress;
-    return {
-      yearMin: between(firstYear, lastYear - yearsZoomedInOn),
-      percentMin: between(0, zoomedInMin),
-      percentMax: between(fullMax, zoomedInMax),
-      duration: zoomDuration / zoomSteps,
-    };
-  });
+  const between = (start: number, end: number) =>
+    start + (end - start) * progress;
+  return {
+    xAxis: { min: between(firstYear, lastYear - yearsZoomedInOn) },
+    yAxis: {
+      min: between(0, zoomedInMin),
+      max: between(fullMax, zoomedInMax),
+    },
+  };
 };
 
 /** Starts and ends slowly. */
@@ -84,10 +74,9 @@ const drawChart = (data: Datum[]) => {
     },
   });
 
-  playSteps(chart, createViews(data), (view) => ({
-    xAxis: { min: view.yearMin },
-    yAxis: { min: view.percentMin, max: view.percentMax },
-  }));
+  play(chart, zoomDuration, (time) =>
+    viewAt(data, easeInOut(time / zoomDuration)),
+  );
 };
 
 loadSurveyData().then(drawChart);

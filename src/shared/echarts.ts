@@ -20,6 +20,25 @@ echarts.use([
   SVGRenderer,
 ]);
 
+// ECharts moves gridlines and ticks to whole pixels, which looks jittery when they're moving slowly. This moves them back.
+echarts.registerPostUpdate((_, api) => {
+  const chart = echarts.getInstanceByDom(api.getDom())!;
+  chart.getZr().storage.traverse((element) => {
+    const [type, value] = String(element.anid).split("_");
+    if (!(element instanceof echarts.graphic.Line)) return;
+    if (type !== "line" && type !== "ticks") return;
+    if (value === undefined) return;
+    const { x1, x2 } = element.shape;
+    if (x1 === x2) {
+      const x = chart.convertToPixel("xAxis", Number(value));
+      element.setShape({ x1: x, x2: x });
+    } else {
+      const y = chart.convertToPixel("yAxis", Number(value));
+      element.setShape({ y1: y, y2: y });
+    }
+  });
+});
+
 const cssColor = (name: string) =>
   getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
@@ -58,9 +77,8 @@ export const createChart = ({
   new ResizeObserver(() => chart.resize()).observe(container);
 
   chart.setOption({
-    // Draw the first view right away, rather than animating it in.
-    animationDuration: 0,
-    animationEasingUpdate: "linear",
+    // player.ts does the animation, by drawing every frame.
+    animation: false,
     aria: { enabled: true, label: { description } },
     textStyle: { fontFamily: "IBM Plex Sans, sans-serif", fontSize: 13 },
     tooltip: {
