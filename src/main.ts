@@ -1,4 +1,4 @@
-/** The line chart of NYC residents with health insurance, which slowly zooms in on the latest years. */
+/** The line chart of NYC adults with health insurance, which slowly zooms in on the latest years. */
 
 import { loadSurveyData, type Datum } from "./data";
 import { colors, initChart, playSteps, prefersReducedMotion } from "./echarts";
@@ -48,7 +48,7 @@ const labelWholeNumbers = (suffix: string) => (value: number) =>
 const createChart = (container: HTMLElement, data: Datum[]) => {
   const chart = initChart(
     container,
-    "Line chart of percent of NYC residents with health insurance by year.",
+    "Line chart of percent of NYC adults with health insurance by year.",
   );
 
   chart.setOption({
@@ -72,7 +72,7 @@ const createChart = (container: HTMLElement, data: Datum[]) => {
     },
     yAxis: {
       type: "value",
-      name: "Residents with health insurance (%)",
+      name: "Adults with health insurance (%)",
       nameLocation: "middle",
       minInterval: 1,
       axisLabel: { formatter: labelWholeNumbers("%"), showMaxLabel: false },
