@@ -2,7 +2,7 @@
 
 // Change these to adjust the slider. 1 is the normal speed.
 const minSpeed = 0.25;
-const maxSpeed = 4;
+const maxSpeed = 8;
 
 /** Adds the controls to the page's #controls element. Returns a function that gives the current speed. */
 export const createControls = (restart: () => void) => {
