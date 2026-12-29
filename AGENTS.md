@@ -9,4 +9,5 @@ The data visualization HTML pages are mainly intended for recording. Order of pr
 1. Accessibility
 1. Mobile-friendliness
 1. Page load time
+1. Cross-browser compatibility
 1. Interactivity
